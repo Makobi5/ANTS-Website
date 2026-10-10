@@ -79,6 +79,37 @@ class SliderImage(models.Model):
         return self.title or "Untitled Slide"    
     
     
+class AnimatedHeroCampaign(models.Model):
+    title = models.CharField(max_length=140, help_text="Headline revealed after the images")
+    subtitle = models.CharField(max_length=240, blank=True, help_text="Short line revealed after the headline")
+    body_text = models.TextField(blank=True, help_text="Supporting message revealed after the subtitle")
+    background_image = models.ImageField(upload_to='animated_hero/backgrounds/', help_text="Full-width designed background")
+    left_image = models.ImageField(upload_to='animated_hero/foregrounds/', blank=True, help_text="Optional transparent foreground image revealed first")
+    right_image = models.ImageField(upload_to='animated_hero/foregrounds/', blank=True, help_text="Optional transparent foreground image revealed second")
+    center_image = models.ImageField(upload_to='animated_hero/foregrounds/', blank=True, help_text="Optional transparent foreground image revealed third")
+    cta_text = models.CharField(max_length=50, blank=True)
+    cta_url = models.CharField(max_length=300, blank=True)
+    is_active = models.BooleanField(default=False)
+    starts_at = models.DateTimeField(null=True, blank=True, help_text="Optional start time, in East Africa Time")
+    ends_at = models.DateTimeField(null=True, blank=True, help_text="Optional end time, in East Africa Time")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'Animated Hero Campaign'
+        verbose_name_plural = 'Animated Hero Campaigns'
+
+    def clean(self):
+        super().clean()
+        if self.starts_at and self.ends_at and self.ends_at <= self.starts_at:
+            raise ValidationError({'ends_at': 'End time must be later than start time.'})
+        if bool(self.cta_text) != bool(self.cta_url):
+            raise ValidationError('Enter both CTA text and URL, or leave both blank.')
+
+    def __str__(self):
+        return self.title
+
+
 class Partner(models.Model):
     name = models.CharField(max_length=100)
     logo = models.ImageField(upload_to='partners/')

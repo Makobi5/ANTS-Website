@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Policy, DailySchedule, PageBanner,SliderImage  # Import it here
+from .models import Policy, DailySchedule, PageBanner, SliderImage, AnimatedHeroCampaign  # Import it here
 from django.utils.html import mark_safe
 from .models import  Partner, Testimonial # <--- Add imports
 from .models import ContactDepartment, ContactPerson
@@ -77,6 +77,26 @@ class SliderImageAdmin(admin.ModelAdmin):
     image_preview.short_description = 'Slide Preview'   
     
     
+@admin.register(AnimatedHeroCampaign)
+class AnimatedHeroCampaignAdmin(admin.ModelAdmin):
+    list_display = ('title', 'is_active', 'starts_at', 'ends_at', 'created_at')
+    list_filter = ('is_active', 'starts_at', 'ends_at')
+    search_fields = ('title', 'subtitle', 'body_text')
+    fieldsets = (
+        ('Campaign Copy', {
+            'fields': ('title', 'subtitle', 'body_text', 'cta_text', 'cta_url')
+        }),
+        ('Scene Images', {
+            'fields': ('background_image', 'left_image', 'right_image', 'center_image'),
+            'description': 'Use a wide background. Transparent PNG foreground cutouts work best; reveal order is left, right, then center.'
+        }),
+        ('Schedule', {
+            'fields': ('is_active', 'starts_at', 'ends_at'),
+            'description': 'Times use East Africa Time. When this campaign is scheduled and active, it replaces the homepage carousel.'
+        }),
+    )
+
+
 @admin.register(Partner)
 class PartnerAdmin(admin.ModelAdmin):
     list_display = ('name',)

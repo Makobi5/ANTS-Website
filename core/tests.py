@@ -7,7 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .context_processors import popup_banner
-from .models import Notice, PopupBanner
+from .models import AnimatedHeroCampaign, Notice, PopupBanner
 from news.models import Subscriber
 
 
@@ -170,3 +170,48 @@ class PopupBannerScheduleTests(TestCase):
 
 		with self.assertRaises(ValidationError):
 			popup.full_clean()
+
+
+@override_settings(SECURE_SSL_REDIRECT=False)
+class AnimatedHeroCampaignTests(TestCase):
+	def test_active_campaign_replaces_homepage_carousel(self):
+		AnimatedHeroCampaign.objects.create(
+			title='Graduation Celebration',
+			background_image='animated_hero/backgrounds/graduation.jpg',
+			is_active=True,
+		)
+
+		response = self.client.get(reverse('home'), HTTP_HOST='www.ants.ac.ug')
+
+		self.assertContains(response, 'Graduation Celebration')
+		self.assertContains(response, 'animated-hero')
+		self.assertNotContains(response, 'heroNewsCarousel')
+
+	def test_without_active_campaign_homepage_keeps_existing_carousel(self):
+		response = self.client.get(reverse('home'), HTTP_HOST='www.ants.ac.ug')
+
+		self.assertContains(response, 'heroNewsCarousel')
+		self.assertNotContains(response, 'animated-hero')
+
+	def test_future_campaign_does_not_replace_homepage_carousel(self):
+		AnimatedHeroCampaign.objects.create(
+			title='Future campaign',
+			background_image='animated_hero/backgrounds/future.jpg',
+			is_active=True,
+			starts_at=timezone.now() + timedelta(days=1),
+		)
+
+		response = self.client.get(reverse('home'), HTTP_HOST='www.ants.ac.ug')
+
+		self.assertContains(response, 'heroNewsCarousel')
+		self.assertNotContains(response, 'animated-hero')
+
+	def test_call_to_action_text_and_url_must_be_set_together(self):
+		campaign = AnimatedHeroCampaign(
+			title='Admissions',
+			background_image='animated_hero/backgrounds/admissions.jpg',
+			cta_text='Apply now',
+		)
+
+		with self.assertRaises(ValidationError):
+			campaign.full_clean()
