@@ -17,8 +17,10 @@ from .models import  PopupBanner
 
 @admin.register(PopupBanner)
 class PopupBannerAdmin(admin.ModelAdmin):
-    list_display  = ('title', 'theme', 'is_active')
+    list_display  = ('title', 'theme', 'is_active', 'starts_at', 'ends_at')
     list_editable = ('is_active',)   # toggle on/off directly from the list view
+    list_filter = ('theme', 'is_active')
+    search_fields = ('title', 'subtitle', 'body_text')
     fieldsets = (
         ('Content', {
             'fields': ('title', 'subtitle','image', 'body_text', 'footer_note')
@@ -30,8 +32,8 @@ class PopupBannerAdmin(admin.ModelAdmin):
             'fields': ('cta_text', 'cta_url')
         }),
         ('Visibility', {
-            'fields': ('is_active',),
-            'description': '⚠️ Only ONE popup should be active at a time.'
+            'fields': ('is_active', 'starts_at', 'ends_at'),
+            'description': 'Times use East Africa Time. Leave either time blank for an open-ended schedule. If schedules overlap, the popup with the latest start time is shown.'
         }),
     )
 

@@ -23,6 +23,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 DEBUG = os.environ.get("DJANGO_DEBUG", "False") == "True"
+TIME_ZONE = "Africa/Kampala"
 
 SITE_URL = os.environ.get("SITE_URL", "https://www.ants.ac.ug")
 ALLOWED_HOSTS = [
@@ -194,6 +195,7 @@ if os.environ.get("EMAIL_HOST_PASSWORD"):
     EMAIL_TIMEOUT = 20
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+    
 
 # Production hardening (only when DEBUG is off)
 if not DEBUG:

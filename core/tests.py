@@ -1,8 +1,13 @@
-from django.core import mail
-from django.test import TestCase, override_settings
-from django.urls import reverse
+from datetime import timedelta
 
-from .models import Notice
+from django.core import mail
+from django.core.exceptions import ValidationError
+from django.test import RequestFactory, TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
+
+from .context_processors import popup_banner
+from .models import Notice, PopupBanner
 from news.models import Subscriber
 
 
@@ -105,3 +110,63 @@ class CanonicalDomainTests(TestCase):
 		response = self.client.get('/', HTTP_HOST='www.ants.ac.ug')
 
 		self.assertEqual(response.status_code, 200)
+
+
+class PopupBannerScheduleTests(TestCase):
+	def setUp(self):
+		self.request = RequestFactory().get('/')
+
+	def test_active_popup_without_schedule_is_immediately_available(self):
+		popup = PopupBanner.objects.create(title='Admissions open', is_active=True)
+
+		self.assertEqual(popup_banner(self.request)['popup_banner'], popup)
+
+	def test_active_popup_is_available_inside_its_schedule(self):
+		now = timezone.now()
+		popup = PopupBanner.objects.create(
+			title='Open day',
+			theme='event',
+			is_active=True,
+			starts_at=now - timedelta(minutes=5),
+			ends_at=now + timedelta(minutes=5),
+		)
+
+		self.assertEqual(popup_banner(self.request)['popup_banner'], popup)
+
+	def test_future_popup_is_not_available(self):
+		now = timezone.now()
+		PopupBanner.objects.create(
+			title='Upcoming admissions',
+			is_active=True,
+			starts_at=now + timedelta(minutes=5),
+			ends_at=now + timedelta(minutes=10),
+		)
+
+		self.assertIsNone(popup_banner(self.request)['popup_banner'])
+
+	def test_expired_popup_is_not_available(self):
+		now = timezone.now()
+		PopupBanner.objects.create(
+			title='Past event',
+			is_active=True,
+			starts_at=now - timedelta(minutes=10),
+			ends_at=now - timedelta(minutes=5),
+		)
+
+		self.assertIsNone(popup_banner(self.request)['popup_banner'])
+
+	def test_inactive_popup_is_not_available(self):
+		PopupBanner.objects.create(title='Disabled popup', is_active=False)
+
+		self.assertIsNone(popup_banner(self.request)['popup_banner'])
+
+	def test_end_time_must_be_after_start_time(self):
+		now = timezone.now()
+		popup = PopupBanner(
+			title='Invalid schedule',
+			starts_at=now,
+			ends_at=now,
+		)
+
+		with self.assertRaises(ValidationError):
+			popup.full_clean()

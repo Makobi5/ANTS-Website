@@ -1,4 +1,5 @@
 from django.db import models
+from django.core.exceptions import ValidationError
 from ckeditor_uploader.fields import RichTextUploadingField
 from staff.models import StaffMember
 import re
@@ -533,7 +534,14 @@ class PopupBanner(models.Model):
     cta_text    = models.CharField(max_length=50, default="Apply Now", help_text="Button label")
     cta_url     = models.URLField(default="https://admissions.ants.ac.ug", help_text="Button link")
     footer_note = models.CharField(max_length=200, blank=True, help_text="Gold bar text e.g. 'Deadline: 30th June 2026'")
-    is_active   = models.BooleanField(default=False, help_text="Check to show popup on every page. Uncheck to hide it.")
+    is_active   = models.BooleanField(default=False, help_text="Enable this popup; it will only show inside its scheduled window.")
+    starts_at   = models.DateTimeField(null=True, blank=True, help_text="Optional: show from this date and time.")
+    ends_at     = models.DateTimeField(null=True, blank=True, help_text="Optional: stop showing after this date and time.")
+
+    def clean(self):
+        super().clean()
+        if self.starts_at and self.ends_at and self.ends_at <= self.starts_at:
+            raise ValidationError({'ends_at': 'End time must be later than start time.'})
 
     class Meta:
         verbose_name = 'Popup Banner'

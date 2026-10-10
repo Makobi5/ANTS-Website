@@ -1,3 +1,6 @@
+from django.db.models import F, Q
+from django.utils import timezone
+
 from .models import PopupBanner
 
 
@@ -11,6 +14,10 @@ def user_theme(request):
 
 
 def popup_banner(request):
-    """Makes the active PopupBanner available on every page via {{ popup_banner }}"""
-    popup = PopupBanner.objects.filter(is_active=True).first()
+    """Make the currently scheduled popup available on every page."""
+    now = timezone.now()
+    popup = PopupBanner.objects.filter(is_active=True).filter(
+        Q(starts_at__isnull=True) | Q(starts_at__lte=now),
+        Q(ends_at__isnull=True) | Q(ends_at__gte=now),
+    ).order_by(F('starts_at').desc(nulls_last=True), '-pk').first()
     return {'popup_banner': popup}
