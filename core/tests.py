@@ -7,7 +7,13 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .context_processors import popup_banner
-from .models import AnimatedHeroCampaign, Notice, PopupBanner
+from .models import (
+	AnimatedHeroCampaign,
+	Notice,
+	PopupBanner,
+	SeasonalHeroCampaign,
+	SeasonalHeroElement,
+)
 from news.models import Subscriber
 
 
@@ -171,6 +177,18 @@ class PopupBannerScheduleTests(TestCase):
 		with self.assertRaises(ValidationError):
 			popup.full_clean()
 
+	def test_live_seasonal_hero_suppresses_popup_on_homepage(self):
+		popup = PopupBanner.objects.create(title='Admissions message', is_active=True)
+		SeasonalHeroCampaign.objects.create(
+			season='CHRISTMAS',
+			title='Merry Christmas',
+			background_image='seasonal_hero/backgrounds/christmas.jpg',
+			is_active=True,
+		)
+
+		self.assertIsNone(popup_banner(self.request)['popup_banner'])
+		self.assertTrue(PopupBanner.objects.filter(pk=popup.pk, is_active=True).exists())
+
 
 @override_settings(SECURE_SSL_REDIRECT=False)
 class AnimatedHeroCampaignTests(TestCase):
@@ -215,3 +233,63 @@ class AnimatedHeroCampaignTests(TestCase):
 
 		with self.assertRaises(ValidationError):
 			campaign.full_clean()
+
+
+@override_settings(SECURE_SSL_REDIRECT=False)
+class SeasonalHeroCampaignTests(TestCase):
+	def get_home(self):
+		return self.client.get(reverse('home'), HTTP_HOST='127.0.0.1')
+
+	def test_active_seasonal_campaign_overrides_admissions_hero(self):
+		AnimatedHeroCampaign.objects.create(
+			title='Admissions campaign',
+			background_image='animated_hero/backgrounds/admissions.jpg',
+			is_active=True,
+		)
+		seasonal = SeasonalHeroCampaign.objects.create(
+			season='CHRISTMAS',
+			title='Merry Christmas & Happy New Year',
+			background_image='seasonal_hero/backgrounds/christmas.jpg',
+			is_active=True,
+		)
+		SeasonalHeroElement.objects.create(
+			campaign=seasonal,
+			label='Floating star',
+			image='seasonal_hero/elements/star.png',
+			left_percent=24,
+			top_percent=32,
+			motion='float',
+			delay_seconds=2,
+		)
+
+		response = self.get_home()
+
+		self.assertContains(response, 'Merry Christmas &amp; Happy New Year')
+		self.assertContains(response, 'seasonal-decoration__art--float')
+		self.assertContains(response, 'left: 24%; top: 32%;')
+		self.assertEqual(response.context['seasonal_hero'], seasonal)
+		self.assertIsNone(response.context['animated_hero'])
+		self.assertNotContains(response, 'heroNewsCarousel')
+
+	def test_future_seasonal_campaign_leaves_admissions_hero_in_control(self):
+		admissions = AnimatedHeroCampaign.objects.create(
+			title='Admissions campaign',
+			background_image='animated_hero/backgrounds/admissions.jpg',
+			is_active=True,
+		)
+		now = timezone.now()
+		SeasonalHeroCampaign.objects.create(
+			season='EASTER',
+			title='Happy Easter',
+			background_image='seasonal_hero/backgrounds/easter.jpg',
+			is_active=True,
+			starts_at=now + timedelta(days=1),
+			ends_at=now + timedelta(days=2),
+		)
+
+		response = self.get_home()
+
+		self.assertIsNone(response.context['seasonal_hero'])
+		self.assertEqual(response.context['animated_hero'], admissions)
+		self.assertContains(response, 'Admissions campaign')
+		self.assertNotContains(response, 'seasonal-hero__copy')

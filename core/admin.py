@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Policy, DailySchedule, PageBanner, SliderImage, AnimatedHeroCampaign  # Import it here
+from .models import Policy, DailySchedule, PageBanner, SliderImage, AnimatedHeroCampaign, SeasonalHeroCampaign, SeasonalHeroElement  # Import it here
 from django.utils.html import mark_safe
 from .models import  Partner, Testimonial # <--- Add imports
 from .models import ContactDepartment, ContactPerson
@@ -95,6 +95,35 @@ class AnimatedHeroCampaignAdmin(admin.ModelAdmin):
             'description': 'Times use East Africa Time. When this campaign is scheduled and active, it replaces the homepage carousel.'
         }),
     )
+
+
+class SeasonalHeroElementInline(admin.TabularInline):
+    model = SeasonalHeroElement
+    extra = 3
+    fields = ('label', 'image', 'left_percent', 'top_percent', 'width_percent', 'motion', 'delay_seconds', 'order')
+    verbose_name = 'Animated Decoration'
+    verbose_name_plural = 'Animated Decorations (add transparent snowflakes, ornaments, flowers, crosses, stars, etc.)'
+
+
+@admin.register(SeasonalHeroCampaign)
+class SeasonalHeroCampaignAdmin(admin.ModelAdmin):
+    list_display = ('title', 'season', 'is_active', 'starts_at', 'ends_at')
+    list_filter = ('season', 'is_active')
+    search_fields = ('title', 'message')
+    fieldsets = (
+        ('Greeting', {
+            'fields': ('season', 'title', 'message', 'text_alignment')
+        }),
+        ('Designed Background', {
+            'fields': ('background_image',),
+            'description': 'Upload a full-width seasonal background. Keep it mostly visual; the greeting is added separately.'
+        }),
+        ('Schedule', {
+            'fields': ('is_active', 'starts_at', 'ends_at'),
+            'description': 'Times use East Africa Time. While this campaign is active and within its schedule, it takes priority over the other homepage hero campaigns.'
+        }),
+    )
+    inlines = [SeasonalHeroElementInline]
 
 
 @admin.register(Partner)

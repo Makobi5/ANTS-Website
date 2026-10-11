@@ -1,5 +1,6 @@
 from django.db import models
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from ckeditor_uploader.fields import RichTextUploadingField
 from staff.models import StaffMember
 import re
@@ -108,6 +109,73 @@ class AnimatedHeroCampaign(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class SeasonalHeroCampaign(models.Model):
+    SEASON_CHOICES = [
+        ('CHRISTMAS', 'Christmas'),
+        ('EASTER', 'Easter'),
+        ('NEW_YEAR', 'New Year'),
+        ('HOLIDAY', 'Holiday'),
+        ('OTHER', 'Other celebration'),
+    ]
+    ALIGNMENT_CHOICES = [
+        ('left', 'Left'),
+        ('center', 'Center'),
+        ('right', 'Right'),
+    ]
+
+    season = models.CharField(max_length=20, choices=SEASON_CHOICES, default='CHRISTMAS')
+    title = models.CharField(max_length=180, help_text="Short greeting, e.g. 'Merry Christmas & Happy New Year'")
+    message = models.CharField(max_length=300, blank=True, help_text="Optional short seasonal message")
+    background_image = models.ImageField(upload_to='seasonal_hero/backgrounds/', help_text="Designed, wide banner background")
+    text_alignment = models.CharField(max_length=10, choices=ALIGNMENT_CHOICES, default='center')
+    is_active = models.BooleanField(default=False)
+    starts_at = models.DateTimeField(null=True, blank=True, help_text="Optional start time, in East Africa Time")
+    ends_at = models.DateTimeField(null=True, blank=True, help_text="Optional end time, in East Africa Time")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'Seasonal Hero Campaign'
+        verbose_name_plural = 'Seasonal Hero Campaigns'
+
+    def clean(self):
+        super().clean()
+        if self.starts_at and self.ends_at and self.ends_at <= self.starts_at:
+            raise ValidationError({'ends_at': 'End time must be later than start time.'})
+
+    def __str__(self):
+        return f'{self.get_season_display()}: {self.title}'
+
+
+class SeasonalHeroElement(models.Model):
+    MOTION_CHOICES = [
+        ('float', 'Float gently'),
+        ('drift', 'Drift across'),
+        ('sway', 'Sway side to side'),
+        ('spin', 'Slow rotation'),
+        ('pulse', 'Soft pulse'),
+        ('rise', 'Rise into view'),
+    ]
+
+    campaign = models.ForeignKey(SeasonalHeroCampaign, on_delete=models.CASCADE, related_name='elements')
+    label = models.CharField(max_length=80, blank=True, help_text="Admin-only label, e.g. Snowflake 1")
+    image = models.ImageField(upload_to='seasonal_hero/elements/', help_text="Transparent PNG or WebP decoration works best")
+    left_percent = models.PositiveSmallIntegerField(default=50, validators=[MinValueValidator(0), MaxValueValidator(100)])
+    top_percent = models.PositiveSmallIntegerField(default=50, validators=[MinValueValidator(0), MaxValueValidator(100)])
+    width_percent = models.PositiveSmallIntegerField(default=18, validators=[MinValueValidator(3), MaxValueValidator(80)])
+    motion = models.CharField(max_length=10, choices=MOTION_CHOICES, default='float')
+    delay_seconds = models.PositiveSmallIntegerField(default=0, validators=[MaxValueValidator(20)])
+    order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ['order', 'pk']
+        verbose_name = 'Animated Decoration'
+        verbose_name_plural = 'Animated Decorations'
+
+    def __str__(self):
+        return self.label or f'Decoration {self.order + 1}'
 
 
 class Partner(models.Model):

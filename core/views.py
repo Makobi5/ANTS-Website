@@ -1,7 +1,7 @@
 from django.shortcuts import render, get_object_or_404,redirect
 # Make sure to import the new models
 from django.utils import timezone
-from .models import Policy, DailySchedule, AnimatedHeroCampaign
+from .models import Policy, DailySchedule, AnimatedHeroCampaign, SeasonalHeroCampaign
 from django.db.models import Case, When, Value, IntegerField, F
 from .models import Policy, DailySchedule, PageBanner, SliderImage
 from news.models import NewsArticle, Event # Import the News model
@@ -42,10 +42,16 @@ from django.core.paginator import Paginator
 def home(request):
     today = timezone.now().date()
     now = timezone.now()
-    animated_hero = AnimatedHeroCampaign.objects.filter(is_active=True).filter(
+    seasonal_hero = SeasonalHeroCampaign.objects.filter(is_active=True).filter(
         Q(starts_at__isnull=True) | Q(starts_at__lte=now),
         Q(ends_at__isnull=True) | Q(ends_at__gte=now),
     ).order_by(F('starts_at').desc(nulls_last=True), '-created_at').first()
+    animated_hero = None
+    if not seasonal_hero:
+        animated_hero = AnimatedHeroCampaign.objects.filter(is_active=True).filter(
+            Q(starts_at__isnull=True) | Q(starts_at__lte=now),
+            Q(ends_at__isnull=True) | Q(ends_at__gte=now),
+        ).order_by(F('starts_at').desc(nulls_last=True), '-created_at').first()
 
     # 1. Manual Slides
     manual_slides = list(SliderImage.objects.all().order_by('-created_at')[:3])
@@ -109,6 +115,7 @@ def home(request):
 
     return render(request, 'core/home.html', {
         'combined_slides': combined_slides,
+        'seasonal_hero': seasonal_hero,
         'animated_hero': animated_hero,
         'principal': principal,
         'featured_news': featured_news,
