@@ -16,6 +16,7 @@ class StaffMemberAdmin(admin.ModelAdmin):
 class ProfileInline(admin.StackedInline):
     model = UserProfile
     can_delete = False
+    extra = 0
     verbose_name_plural = 'UI Preferences & Staff Link'
 
 # Unregister the default User admin and register our customized one
