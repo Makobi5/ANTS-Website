@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.contrib.auth.models import User
 from django.core import mail
 from django.core.exceptions import ValidationError
 from django.test import RequestFactory, TestCase, override_settings
@@ -10,10 +11,13 @@ from .context_processors import popup_banner
 from .models import (
 	AnimatedHeroCampaign,
 	Notice,
+	OutreachProgram,
 	PopupBanner,
 	SeasonalHeroCampaign,
 	SeasonalHeroElement,
+	Sermon,
 )
+from news.models import NewsArticle
 from news.models import Subscriber
 
 
@@ -293,3 +297,55 @@ class SeasonalHeroCampaignTests(TestCase):
 		self.assertEqual(response.context['animated_hero'], admissions)
 		self.assertContains(response, 'Admissions campaign')
 		self.assertNotContains(response, 'seasonal-hero__copy')
+
+
+@override_settings(SECURE_SSL_REDIRECT=False)
+class HomepageSliderTests(TestCase):
+	def test_slides_are_sorted_by_recency_and_include_three_latest_sermons(self):
+		author = User.objects.create_user(username='slider-author', password='password')
+		today = timezone.localdate()
+		sermons = [
+			Sermon.objects.create(
+				title=f'Sermon {days_ago}',
+				preacher='Rev. Example',
+				date_preached=today - timedelta(days=days_ago),
+				youtube_link='https://youtu.be/abcdefghijk',
+				show_on_slider=True,
+			)
+			for days_ago in (1, 3, 5, 7)
+		]
+		news = NewsArticle.objects.create(
+			title='Recent news',
+			image='news_images/recent-news.jpg',
+			content='News content',
+			author=author,
+			show_on_slider=True,
+		)
+		NewsArticle.objects.filter(pk=news.pk).update(
+			date_posted=timezone.now() - timedelta(days=2)
+		)
+		outreach = OutreachProgram.objects.create(
+			title='Recent outreach',
+			image='outreach/recent-outreach.jpg',
+			description='Outreach details',
+			location='Campus',
+			show_on_slider=True,
+			created_at=timezone.now() + timedelta(days=10),
+		)
+
+		response = self.client.get(reverse('home'), HTTP_HOST='www.ants.ac.ug')
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(
+			[(slide.slide_type, slide.title) for slide in response.context['combined_slides']],
+			[
+				('sermon', sermons[0].title),
+				('news', news.title),
+				('sermon', sermons[1].title),
+				('sermon', sermons[2].title),
+				('outreach', outreach.title),
+			],
+		)
+		self.assertNotIn(sermons[3].title, [
+			slide.title for slide in response.context['combined_slides']
+		])

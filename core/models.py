@@ -485,6 +485,7 @@ class OutreachProgram(models.Model):
     image = models.ImageField(upload_to='outreach/', verbose_name="Cover Image")
     description = RichTextUploadingField()
     location = models.CharField(max_length=200)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
     
     # NEW: Checkbox for Homepage
     show_on_slider = models.BooleanField(default=False, verbose_name="Show on Homepage Slider")
