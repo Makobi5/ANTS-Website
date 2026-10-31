@@ -50,7 +50,7 @@ After deploying code that includes these features, apply database migrations:
 python manage.py migrate
 ```
 
-The relevant migrations are `core.0034_outreachprogram_created_at` and `news.0020_alter_newsarticle_content`. The news migration updates the article editor's upload instructions; no data is removed.
+The core migration history includes the cPanel branch migrations `core.0027_alter_alumnimember_id_alter_chapelevent_id_and_more` and `core.0029_merge_20261001_0713`, alongside the existing GitHub history. `core.0035_merge_20261031_1744` reconciles the branches; `core.0036_alter_alumnimember_id_alter_chapelevent_id_and_more` updates Django's primary-key migration state without rebuilding SQLite tables. `core.0034_outreachprogram_created_at` adds outreach timestamps. The news migration `news.0020_alter_newsarticle_content` updates the article editor's upload instructions. Run `migrate` rather than generating new merge migrations on the live server.
 
 For deployments that serve Django static files through WhiteNoise, collect static files as part of the deployment:
 
