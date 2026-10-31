@@ -83,9 +83,15 @@
                     <div class="row g-2">
                         {% for photo in article.gallery_images.all %}
                         <div class="col-md-4 col-6">
-                            <div class="gallery-thumb-wrapper" 
-                                onclick="openLightbox('{{ photo.image.url }}', '{{ photo.caption|default:article.title }}', '{{ request.build_absolute_uri }}')"
-                                style="cursor:pointer;">
+                            <div class="gallery-thumb-wrapper"
+                                role="button"
+                                tabindex="0"
+                                data-gallery-index="{{ forloop.counter0 }}"
+                                data-image-url="{{ photo.image.url }}"
+                                data-caption="{{ photo.caption|default:article.title }}"
+                                aria-label="View photo: {{ photo.caption|default:article.title }}"
+                                onclick="openLightboxFromThumbnail(this)"
+                                onkeydown="openLightboxFromKeyboard(event, this)">
                                 <img src="{{ photo.image.url }}" 
                                     class="img-fluid rounded shadow-sm hover-zoom gallery-thumb" 
                                     alt="{{ photo.caption|default:article.title }}"
@@ -98,9 +104,10 @@
                         {% endfor %}
                     </div>
                 </div>
+                {% endif %}
 
                 <!-- ===== LIGHTBOX MODAL ===== -->
-                <div id="galleryLightbox" class="lightbox-backdrop" onclick="closeLightboxOnBackdrop(event)">
+                <div id="galleryLightbox" class="lightbox-backdrop" role="dialog" aria-modal="true" aria-label="Photo viewer" onclick="closeLightboxOnBackdrop(event)">
                     <div class="lightbox-container">
 
                         <!-- Top Bar -->
@@ -140,12 +147,18 @@
 
                         <!-- Image -->
                         <div class="lightbox-img-wrap">
+                            <button type="button" class="lb-nav-btn lb-prev" onclick="navigateGallery(-1)" aria-label="Previous photo">
+                                <i class="fas fa-chevron-left" aria-hidden="true"></i>
+                            </button>
                             <img id="lightboxImg" src="" alt="" class="lightbox-img">
+                            <button type="button" class="lb-nav-btn lb-next" onclick="navigateGallery(1)" aria-label="Next photo">
+                                <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                            </button>
                         </div>
+                        <div id="lightboxCounter" class="lightbox-counter" aria-live="polite"></div>
 
                     </div>
                 </div>
-                {% endif %}
 
             <!-- 6. SHARE & LIKE (Moved Inside Column for better alignment) -->
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 py-4 border-top border-bottom">
@@ -469,18 +482,91 @@
 /* Image area */
 .lightbox-img-wrap {
     flex: 1;
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
     padding: 16px;
     background: #111;
+    touch-action: pan-y;
 }
 .lightbox-img {
     max-width: 100%;
     max-height: calc(92vh - 80px);
     object-fit: contain;
     border-radius: 4px;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+.lb-nav-btn {
+    position: absolute;
+    top: 50%;
+    z-index: 1;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 50%;
+    background: rgba(0,0,0,0.65);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s, transform 0.2s;
+}
+.lb-nav-btn:hover {
+    background: #eec111;
+    color: #111;
+    transform: translateY(-50%) scale(1.05);
+}
+.lb-prev { left: 12px; }
+.lb-next { right: 12px; }
+.lightbox-counter {
+    background: #111;
+    color: #bbb;
+    text-align: center;
+    padding: 0 0 10px;
+    font-size: 0.8rem;
+}
+.article-content img {
+    max-width: 100%;
+    max-height: 420px;
+    width: auto !important;
+    height: auto !important;
+    object-fit: contain;
+    border-radius: 6px;
+}
+.article-content img.article-inline-photo {
+    cursor: zoom-in;
+}
+.article-content img.article-inline-photo:hover {
+    box-shadow: 0 4px 18px rgba(0,0,0,0.2);
+}
+.article-content figure {
+    max-width: 100%;
+    margin: 1.5rem auto;
+}
+.article-content figure img {
+    display: block;
+}
+.article-content figcaption {
+    padding-top: 0.5rem;
+    color: #666;
+    font-size: 0.9rem;
+    text-align: center;
+}
+@media (max-width: 576px) {
+    .lightbox-container {
+        width: 100vw;
+        max-height: 100vh;
+        border-radius: 0;
+    }
+    .lightbox-img { max-height: calc(100vh - 130px); }
+    .lb-nav-btn { width: 38px; height: 38px; }
+    .lb-prev { left: 8px; }
+    .lb-next { right: 8px; }
 }
 </style>
 
@@ -488,26 +574,89 @@
 let currentImageUrl = '';
 let currentPageUrl = '';
 let currentCaption = '';
+let currentGalleryIndex = 0;
+const galleryThumbnails = Array.from(document.querySelectorAll('.gallery-thumb-wrapper'));
+const inlineImages = Array.from(document.querySelectorAll('.article-content img'));
+const galleryItems = [
+    ...galleryThumbnails.map((thumbnail) => ({
+        url: thumbnail.dataset.imageUrl,
+        caption: thumbnail.dataset.caption,
+    })),
+    ...inlineImages.map((image) => ({
+        url: image.currentSrc || image.src,
+        caption: image.alt || document.querySelector('.article-content').closest('.col-lg-8').querySelector('h1').textContent.trim(),
+    })),
+];
 
-function openLightbox(imgUrl, caption, pageUrl) {
-    currentImageUrl = imgUrl;
-    currentPageUrl = pageUrl;
-    currentCaption = caption;
+galleryThumbnails.forEach((thumbnail) => {
+    thumbnail.dataset.galleryIndex = galleryThumbnails.indexOf(thumbnail);
+});
 
-    document.getElementById('lightboxImg').src = imgUrl;
-    document.getElementById('lightboxCaption').textContent = caption;
+inlineImages.forEach((image, index) => {
+    image.classList.add('article-inline-photo');
+    image.tabIndex = 0;
+    image.setAttribute('role', 'button');
+    image.setAttribute('aria-label', `View and download photo: ${galleryItems[galleryThumbnails.length + index].caption}`);
+    image.title = 'Click to view and download';
+    image.addEventListener('click', (event) => {
+        event.preventDefault();
+        openLightboxAt(galleryThumbnails.length + index);
+    });
+    image.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            openLightboxAt(galleryThumbnails.length + index);
+        }
+    });
+});
+
+function openLightboxFromThumbnail(thumbnail) {
+    openLightboxAt(Number(thumbnail.dataset.galleryIndex));
+}
+
+function openLightboxAt(index) {
+    currentGalleryIndex = index;
+    currentPageUrl = window.location.href;
+    showGalleryImage();
+    document.getElementById('shareMenu').style.display = 'none';
+    document.getElementById('galleryLightbox').classList.add('active');
+    document.body.style.overflow = 'hidden';
+}
+
+function openLightboxFromKeyboard(event, thumbnail) {
+    if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openLightboxFromThumbnail(thumbnail);
+    }
+}
+
+function showGalleryImage() {
+    const item = galleryItems[currentGalleryIndex];
+    if (!item) return;
+
+    currentImageUrl = item.url;
+    currentCaption = item.caption;
+    document.getElementById('lightboxImg').src = item.url;
+    document.getElementById('lightboxImg').alt = item.caption;
+    document.getElementById('lightboxCaption').textContent = item.caption;
+    document.getElementById('lightboxCounter').textContent =
+        `${currentGalleryIndex + 1} / ${galleryItems.length}`;
+    document.querySelector('.lb-prev').hidden = galleryItems.length < 2;
+    document.querySelector('.lb-next').hidden = galleryItems.length < 2;
 
     // Update share links
-    const encoded = encodeURIComponent(pageUrl);
-    const text    = encodeURIComponent(caption);
+    const encoded = encodeURIComponent(currentPageUrl);
+    const text = encodeURIComponent(currentCaption);
     document.getElementById('shareFacebook').href  = `https://www.facebook.com/sharer/sharer.php?u=${encoded}`;
     document.getElementById('shareTwitter').href   = `https://twitter.com/intent/tweet?text=${text}&url=${encoded}&via=antsuganda`;
     document.getElementById('shareWhatsapp').href  = `https://api.whatsapp.com/send?text=*${text}*%0A${encoded}`;
     document.getElementById('shareLinkedin').href  = `https://www.linkedin.com/sharing/share-offsite/?url=${encoded}`;
+}
 
-    document.getElementById('shareMenu').style.display = 'none';
-    document.getElementById('galleryLightbox').classList.add('active');
-    document.body.style.overflow = 'hidden';
+function navigateGallery(direction) {
+    if (galleryItems.length < 2) return;
+    currentGalleryIndex = (currentGalleryIndex + direction + galleryItems.length) % galleryItems.length;
+    showGalleryImage();
 }
 
 function closeLightbox() {
@@ -528,8 +677,8 @@ function toggleShareMenu(e) {
 function downloadImage() {
     const a = document.createElement('a');
     a.href = currentImageUrl;
-    a.download = currentCaption.replace(/\s+/g, '_') || 'photo';
-    a.target = '_blank';
+    const imageName = decodeURIComponent(new URL(currentImageUrl, window.location.href).pathname.split('/').pop());
+    a.download = imageName || `${currentCaption.replace(/\s+/g, '_') || 'photo'}.jpg`;
     a.click();
 }
 
@@ -552,9 +701,34 @@ document.addEventListener('click', function(e) {
     }
 });
 
-// Keyboard: Escape to close
+// Keyboard navigation
 document.addEventListener('keydown', function(e) {
+    const lightbox = document.getElementById('galleryLightbox');
+    if (!lightbox || !lightbox.classList.contains('active')) return;
     if (e.key === 'Escape') closeLightbox();
+    if (e.key === 'ArrowLeft') navigateGallery(-1);
+    if (e.key === 'ArrowRight') navigateGallery(1);
 });
+
+let touchStartPosition = null;
+const lightboxImageWrap = document.querySelector('.lightbox-img-wrap');
+if (lightboxImageWrap) {
+    lightboxImageWrap.addEventListener('touchstart', function(event) {
+        touchStartPosition = {
+            x: event.changedTouches[0].screenX,
+            y: event.changedTouches[0].screenY,
+        };
+    }, { passive: true });
+
+    lightboxImageWrap.addEventListener('touchend', function(event) {
+        if (!touchStartPosition) return;
+        const deltaX = event.changedTouches[0].screenX - touchStartPosition.x;
+        const deltaY = event.changedTouches[0].screenY - touchStartPosition.y;
+        if (Math.abs(deltaX) > 50 && Math.abs(deltaX) > Math.abs(deltaY)) {
+            navigateGallery(deltaX < 0 ? 1 : -1);
+        }
+        touchStartPosition = null;
+    }, { passive: true });
+}
 </script>
 {% endblock %}

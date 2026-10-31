@@ -6,7 +6,7 @@ from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from unittest.mock import patch
 from django.contrib.auth.models import User
-from .models import Event, NewsArticle, Subscriber
+from .models import Event, NewsArticle, NewsImage, Subscriber
 from core.models import ChapelEvent
 
 
@@ -126,3 +126,71 @@ class NewsletterSubscriptionTests(TestCase):
         self.assertEqual(mail.outbox[0].subject, 'New article from ANTS: Graduation Schedule Released')
         self.assertIn('Title: Graduation Schedule Released', mail.outbox[0].body)
         self.assertIn('Summary: Graduation begins at 10:00 AM on Saturday.', mail.outbox[0].body)
+
+
+@override_settings(SECURE_SSL_REDIRECT=False)
+class NewsArticleDisplayTests(TestCase):
+    def setUp(self):
+        author = User.objects.create_user(username='article-editor')
+        self.article = NewsArticle.objects.create(
+            title='Community project update',
+            image='news_images/project.jpg',
+            content=(
+                '<p>Project introduction.</p>'
+                '<figure class="image"><img src="/media/uploads/context.jpg" '
+                'alt="Project in the field"></figure>'
+            ),
+            author=author,
+        )
+
+    def test_article_renders_inline_images_and_gallery_navigation(self):
+        NewsImage.objects.create(
+            article=self.article,
+            image='news_gallery/project-one.jpg',
+            caption='Field visit',
+        )
+        NewsImage.objects.create(
+            article=self.article,
+            image='news_gallery/project-two.jpg',
+            caption='Community meeting',
+        )
+
+        response = self.client.get(
+            reverse('news_detail', args=[self.article.slug]),
+            HTTP_HOST='www.ants.ac.ug',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Project introduction.')
+        self.assertContains(response, '/media/uploads/context.jpg')
+        self.assertContains(response, 'aria-label="Previous photo"')
+        self.assertContains(response, 'aria-label="Next photo"')
+        self.assertContains(response, 'touchstart')
+
+    def test_inline_image_viewer_is_rendered_without_an_internal_gallery(self):
+        response = self.client.get(
+            reverse('news_detail', args=[self.article.slug]),
+            HTTP_HOST='www.ants.ac.ug',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="galleryLightbox"')
+        self.assertContains(response, 'View and download photo:')
+        self.assertContains(response, 'function downloadImage()')
+
+
+class NewsArticleEditorTests(TestCase):
+    def setUp(self):
+        admin_user = User.objects.create_superuser(
+            username='news-admin',
+            email='news-admin@example.com',
+            password='admin-password',
+        )
+        self.client.force_login(admin_user)
+
+    def test_article_editor_explains_inline_image_upload(self):
+        response = self.client.get(reverse('admin:news_newsarticle_add'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Use the Image toolbar button to upload and insert photos')
+        self.assertContains(response, 'filebrowserUploadUrl')

@@ -49,7 +49,9 @@ class NewsArticle(models.Model):
     date_posted = models.DateTimeField(auto_now_add=True)
     # Allow blank summary so we can have "Image Only" banners
     summary = models.TextField(max_length=500, blank=True, help_text="Leave blank if you want an Image-Only banner (no text overlay).")
-    content = RichTextUploadingField(help_text="Full article content")
+    content = RichTextUploadingField(
+        help_text="Write the article here. Use the Image toolbar button to upload and insert photos within the description."
+    )
     author = models.ForeignKey(User, on_delete=models.CASCADE)
 
     class Meta:
