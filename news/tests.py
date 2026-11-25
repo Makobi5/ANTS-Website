@@ -1,7 +1,9 @@
 import importlib
 import os
 
+from django.conf import settings
 from django.core import mail
+from django.template import Context, Template
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from unittest.mock import patch
@@ -138,7 +140,7 @@ class NewsArticleDisplayTests(TestCase):
             content=(
                 '<p>Project introduction.</p>'
                 '<figure class="image"><img src="/media/uploads/context.jpg" '
-                'alt="Project in the field"></figure>'
+                'alt="Project in the field"><figcaption>Project field work</figcaption></figure>'
             ),
             author=author,
         )
@@ -163,6 +165,8 @@ class NewsArticleDisplayTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Project introduction.')
         self.assertContains(response, '/media/uploads/context.jpg')
+        self.assertContains(response, '<figcaption>Project field work</figcaption>')
+        self.assertContains(response, 'figcaption.textContent.trim()')
         self.assertContains(response, 'aria-label="Previous photo"')
         self.assertContains(response, 'aria-label="Next photo"')
         self.assertContains(response, 'touchstart')
@@ -178,7 +182,24 @@ class NewsArticleDisplayTests(TestCase):
         self.assertContains(response, 'View and download photo:')
         self.assertContains(response, 'function downloadImage()')
 
+    def test_latest_updates_widget_links_to_article_and_event_slugs(self):
+        event = Event.objects.create(
+            title='Upcoming Open Day',
+            description='Visit the campus.',
+            date='2099-12-31',
+            time='09:00',
+        )
+        widget = Template(
+            '{% load news_widgets %}{% show_latest_news 3 %}'
+        ).render(Context())
 
+        self.assertIn(reverse('news_detail', args=[self.article.slug]), widget)
+        self.assertIn(reverse('event_detail', args=[event.slug]), widget)
+        self.assertNotIn(reverse('news_detail', args=[self.article.pk]), widget)
+        self.assertNotIn(reverse('event_detail', args=[event.pk]), widget)
+
+
+@override_settings(SECURE_SSL_REDIRECT=False)
 class NewsArticleEditorTests(TestCase):
     def setUp(self):
         admin_user = User.objects.create_superuser(
@@ -193,4 +214,15 @@ class NewsArticleEditorTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Use the Image toolbar button to upload and insert photos')
+        self.assertContains(response, 'Captioned image')
+        self.assertContains(response, 'Caption field')
+        self.assertContains(response, 'ckeditor_caption')
         self.assertContains(response, 'filebrowserUploadUrl')
+        editor_config = settings.CKEDITOR_CONFIGS['default']
+        self.assertIn('image2', editor_config['extraPlugins'])
+        self.assertIn('captioninput', editor_config['extraPlugins'])
+        self.assertIn('image', editor_config['removePlugins'])
+        self.assertEqual(
+            editor_config['external_plugin_resources'],
+            [['captioninput', '/static/js/ckeditor_caption/', 'plugin.js']],
+        )

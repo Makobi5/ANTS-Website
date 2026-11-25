@@ -548,13 +548,17 @@
     max-width: 100%;
     margin: 1.5rem auto;
 }
+.article-content figure.image {
+    width: fit-content;
+}
 .article-content figure img {
     display: block;
 }
 .article-content figcaption {
     padding-top: 0.5rem;
-    color: #666;
+    color: var(--ants-purple);
     font-size: 0.9rem;
+    font-weight: 700;
     text-align: center;
 }
 @media (max-width: 576px) {
@@ -577,15 +581,33 @@ let currentCaption = '';
 let currentGalleryIndex = 0;
 const galleryThumbnails = Array.from(document.querySelectorAll('.gallery-thumb-wrapper'));
 const inlineImages = Array.from(document.querySelectorAll('.article-content img'));
+const articleTitle = document.querySelector('.article-content').closest('.col-lg-8').querySelector('h1').textContent.trim();
+
+inlineImages.forEach((image) => {
+    const figure = image.closest('figure');
+    const figcaption = figure && figure.querySelector('figcaption');
+    if (figcaption && figcaption.textContent.trim().toLowerCase() === 'caption') {
+        if (image.alt.trim()) {
+            figcaption.textContent = image.alt.trim();
+        } else {
+            figcaption.remove();
+        }
+    }
+});
+
 const galleryItems = [
     ...galleryThumbnails.map((thumbnail) => ({
         url: thumbnail.dataset.imageUrl,
         caption: thumbnail.dataset.caption,
     })),
-    ...inlineImages.map((image) => ({
-        url: image.currentSrc || image.src,
-        caption: image.alt || document.querySelector('.article-content').closest('.col-lg-8').querySelector('h1').textContent.trim(),
-    })),
+    ...inlineImages.map((image) => {
+        const figure = image.closest('figure');
+        const figcaption = figure && figure.querySelector('figcaption');
+        return {
+            url: image.currentSrc || image.src,
+            caption: (figcaption && figcaption.textContent.trim()) || image.alt || articleTitle,
+        };
+    }),
 ];
 
 galleryThumbnails.forEach((thumbnail) => {

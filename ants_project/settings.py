@@ -166,6 +166,11 @@ CKEDITOR_IMAGE_BACKEND = "pillow"
 
 CKEDITOR_CONFIGS = {
     'default': {
+        'extraPlugins': 'image2,captioninput',
+        'external_plugin_resources': [
+            ['captioninput', '/static/js/ckeditor_caption/', 'plugin.js'],
+        ],
+        'removePlugins': 'image',
         'toolbar': 'Custom',
         'toolbar_Custom': [
             ['Bold', 'Italic', 'Underline'],

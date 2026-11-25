@@ -29,7 +29,7 @@ When publishing content, check that required images and dates are set, preview t
 
 In the admin, open **News → News articles** to create or edit an article.
 
-- Use the **Content** editor to write the description. To place a photo in a specific spot, put the cursor there, select the editor's **Image** button, upload the image, and confirm. The image is inserted at the cursor position.
+- Use the **Content** editor to write the article in order. To place a photo between paragraphs, put the cursor where it belongs, select the editor's **Image** button, upload the image, enable **Captioned image**, and enter its visible caption in the **Caption** field in the image dialog. **Alternative Text** is a separate accessibility description.
 - Inline photos keep their aspect ratio, fit the article column, and are limited to 420px high. Readers can click an inline photo to open it in the photo viewer and download the original.
 - Use the **Gallery Photos** inline section to add photos to the article's separate event gallery. Readers can open these in the same viewer and move between photos using the previous/next buttons, keyboard arrow keys, or touch swipes.
 - Article images are uploaded to `MEDIA_ROOT` under the configured CKEditor upload directory. Ensure the media directory is writable by Django and that uploaded media is served in the deployed environment.

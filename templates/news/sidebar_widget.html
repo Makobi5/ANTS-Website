@@ -18,7 +18,7 @@
                 <div class="position-relative">
                     
                     <!-- IMAGE LINK (With Thumbnail Logic) -->
-                    <a href="{% url 'news_detail' article.pk %}" class="d-block">
+                    <a href="{% url 'news_detail' article.slug %}" class="d-block">
                         {% if article.thumbnail %}
                             <!-- Use the small clean thumbnail -->
                             <img src="{{ article.thumbnail.url }}" class="d-block w-100" style="height: 200px; object-fit: cover;" alt="{{ article.title }}">
@@ -36,9 +36,9 @@
                     <!-- Content Overlay -->
                     <div class="bg-primary p-3 text-white">
                         <h6 class="fw-bold mb-1" style="line-height: 1.4;">
-                            <a href="{% url 'news_detail' article.pk %}" class="text-white text-decoration-none">{{ article.title|truncatechars:45 }}</a>
+                            <a href="{% url 'news_detail' article.slug %}" class="text-white text-decoration-none">{{ article.title|truncatechars:45 }}</a>
                         </h6>
-                        <a href="{% url 'news_detail' article.pk %}" class="small text-warning text-decoration-none fst-italic">Read more &rarr;</a>
+                        <a href="{% url 'news_detail' article.slug %}" class="small text-warning text-decoration-none fst-italic">Read more &rarr;</a>
                     </div>
                 </div>
             </div>
@@ -72,7 +72,7 @@
         </div>
         <div class="list-group list-group-flush">
             {% for event in upcoming_events %}
-            <a href="{% url 'event_detail' event.pk %}" class="list-group-item list-group-item-action py-2 d-flex align-items-center">
+            <a href="{% url 'event_detail' event.slug %}" class="list-group-item list-group-item-action py-2 d-flex align-items-center">
                 
                 <!-- Small Date Box -->
                 <div class="text-center me-3 border rounded bg-light" style="width: 45px; height: 45px; display: flex; flex-direction: column; justify-content: center;">

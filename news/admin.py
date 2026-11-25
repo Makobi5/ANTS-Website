@@ -39,7 +39,15 @@ class NewsArticleAdmin(admin.ModelAdmin):
     prepopulated_fields = {'slug': ('title',)}
     fieldsets = (
         ('Content', {
-            'fields': ('title', 'category','slug', 'content')
+            'fields': ('title', 'category','slug', 'content'),
+            'description': (
+                'Write the article in order. Place the cursor where a photo belongs, '
+                'use the Image toolbar button to upload it, select "Captioned image", '
+                'and enter the visible caption in the new Caption field. Alternative Text '
+                'in the image dialog is for accessibility. The separate Gallery Photos '
+                'section below is for '
+                'photos displayed together at the end of the article.'
+            ),
         }),
         ('Display Settings', {
             'fields': ('show_on_slider', 'tags', 'summary')
