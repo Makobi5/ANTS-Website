@@ -50,7 +50,7 @@
 </section>
 {% else %}
 {% if christmas_overlay %}
-<div class="christmas-slider-frame{% if christmas_overlay.wreath_image %} christmas-slider-frame--image{% else %} christmas-slider-frame--css{% endif %}"{% if christmas_overlay.wreath_image %} style="--christmas-frame-image: url('{{ christmas_overlay.wreath_image.url }}')"{% endif %}>
+<div class="christmas-slider-frame">
 {% endif %}
 <div id="heroNewsCarousel" class="carousel slide carousel-fade" data-bs-ride="carousel">
     
@@ -119,6 +119,12 @@
     >
     {% endfor %}
 </div>
+<img
+    class="christmas-tree-pop christmas-tree-pop--{{ christmas_overlay.christmas_tree_corner|lower }}"
+    src="{% if christmas_overlay.christmas_tree_image %}{{ christmas_overlay.christmas_tree_image.url }}{% else %}{% static 'img/christmas-tree.svg' %}{% endif %}"
+    alt=""
+    aria-hidden="true"
+>
 {% endif %}
 {% if christmas_overlay %}</div>{% endif %}
 

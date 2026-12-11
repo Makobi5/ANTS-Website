@@ -135,8 +135,8 @@ class HomepageChristmasOverlayAdmin(admin.ModelAdmin):
     list_display_links = ('edit_overlay',)
     fieldsets = (
         ('Independent Homepage Decoration', {
-            'fields': ('is_active', 'show_snow', 'wreath_image'),
-            'description': 'This decorates the regular homepage slider and is hidden while a seasonal or animated hero campaign is active. The transparent wreath image is used as a border around the slide, not around the ANTS logo.',
+            'fields': ('is_active', 'show_snow', 'christmas_tree_image', 'christmas_tree_corner'),
+            'description': 'This decorates the regular homepage slider and is hidden while a seasonal or animated hero campaign is active.',
         }),
         ('Schedule', {
             'fields': ('starts_at', 'ends_at'),

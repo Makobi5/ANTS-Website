@@ -179,13 +179,31 @@ class SeasonalHeroElement(models.Model):
 
 
 class HomepageChristmasOverlay(models.Model):
+    TREE_CORNER_CHOICES = (
+        ('top_left', 'Top left'),
+        ('top_right', 'Top right'),
+        ('bottom_left', 'Bottom left'),
+        ('bottom_right', 'Bottom right'),
+    )
     is_active = models.BooleanField(default=True)
     show_snow = models.BooleanField(default=True)
     wreath_image = models.ImageField(
-        verbose_name='Slide frame artwork',
         upload_to='seasonal_overlays/christmas/',
         blank=True,
-        help_text="Transparent Christmas wreath PNG or WebP. This decorates the regular homepage slide frame, not the ANTS logo.",
+        help_text="Optional legacy wreath image; the regular homepage uses the Christmas tree field instead.",
+    )
+    christmas_tree_image = models.ImageField(
+        verbose_name='Christmas tree PNG/WebP',
+        upload_to='seasonal_overlays/christmas/trees/',
+        blank=True,
+        help_text="Upload a transparent Christmas tree PNG or WebP. It appears as an animated decoration over the slider.",
+    )
+    christmas_tree_corner = models.CharField(
+        verbose_name='Christmas tree corner',
+        max_length=12,
+        choices=TREE_CORNER_CHOICES,
+        default='bottom_right',
+        help_text="Choose where the animated Christmas tree appears.",
     )
     starts_at = models.DateTimeField(null=True, blank=True, help_text="Times use East Africa Time.")
     ends_at = models.DateTimeField(null=True, blank=True, help_text="Times use East Africa Time.")

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 220" role="img" aria-label="Decorative Christmas tree">
+  <defs>
+    <linearGradient id="tree" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2f7a43"/>
+      <stop offset="1" stop-color="#174b31"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe8a0"/>
+      <stop offset=".5" stop-color="#d7a62a"/>
+      <stop offset="1" stop-color="#9e7413"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="90" cy="204" rx="56" ry="10" fill="#5b431f" opacity=".18"/>
+  <rect x="73" y="183" width="34" height="24" rx="4" fill="#7a4a2a"/>
+  <path d="M90 18 L38 88 H58 L24 142 H52 L18 194 H162 L128 142 H156 L122 88 H142 Z" fill="url(#tree)" stroke="#12351f" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M90 18 L90 194" fill="none" stroke="#5e9a65" stroke-width="5" opacity=".35"/>
+  <path d="M90 5 L99 22 L119 25 L104 39 L108 59 L90 49 L72 59 L76 39 L61 25 L81 22 Z" fill="url(#gold)" stroke="#fff1ad" stroke-width="2"/>
+  <g fill="#efca56" stroke="#fff4be" stroke-width="1">
+    <circle cx="90" cy="74" r="7"/>
+    <circle cx="62" cy="105" r="7"/>
+    <circle cx="118" cy="105" r="7"/>
+    <circle cx="78" cy="137" r="8"/>
+    <circle cx="112" cy="150" r="8"/>
+    <circle cx="51" cy="164" r="7"/>
+    <circle cx="139" cy="168" r="7"/>
+  </g>
+  <g fill="#b51f28">
+    <circle cx="73" cy="92" r="6"/>
+    <circle cx="105" cy="125" r="6"/>
+    <circle cx="92" cy="168" r="6"/>
+  </g>
+  <g fill="#f9faf8" opacity=".95">
+    <circle cx="88" cy="82" r="3"/>
+    <circle cx="54" cy="122" r="3"/>
+    <circle cx="126" cy="158" r="3"/>
+  </g>
+</svg>

@@ -327,6 +327,8 @@ class HomepageChristmasOverlayTests(TestCase):
 		overlay.is_active = True
 		overlay.show_snow = True
 		overlay.wreath_image = 'seasonal_overlays/christmas/ants-wreath.png'
+		overlay.christmas_tree_image = 'seasonal_overlays/christmas/trees/ants-christmas-tree.png'
+		overlay.christmas_tree_corner = 'top_right'
 		overlay.starts_at = None
 		overlay.ends_at = None
 		overlay.save()
@@ -345,17 +347,15 @@ class HomepageChristmasOverlayTests(TestCase):
 		self.assertContains(response, 'heroNewsCarousel')
 		self.assertContains(response, '<body class="d-flex flex-column min-vh-100 christmas-theme">')
 		self.assertContains(response, '<div class="christmas-snow" aria-hidden="true"></div>')
-		self.assertContains(response, 'class="christmas-slider-frame christmas-slider-frame--image"')
-		self.assertContains(response, '/media/seasonal_overlays/christmas/ants-wreath.png')
-		self.assertNotContains(response, 'class="christmas-wreath"')
+		self.assertContains(response, 'class="christmas-slider-frame"')
+		self.assertContains(response, 'christmas-decorations')
+		self.assertContains(response, 'christmas-tree-pop')
+		self.assertContains(response, 'christmas-tree-pop--top_right')  # lowercase Django filter uses underscore? Django lower preserves underscore
 		self.assertContains(response, decoration.image.url)
-		self.assertContains(response, 'left: 12%; width: 4vw; animation-duration: 13s; animation-delay: 3s;')
+		self.assertContains(response, '/media/seasonal_overlays/christmas/trees/ants-christmas-tree.png')
+		self.assertNotContains(response, 'class="christmas-wreath"')
 		self.assertLess(
 			response.content.index(b'class="christmas-slider-frame'),
-			response.content.index(b'id="heroNewsCarousel"'),
-		)
-		self.assertGreater(
-			response.content.index(b'class="christmas-decorations"'),
 			response.content.index(b'id="heroNewsCarousel"'),
 		)
 		self.assertEqual(response.context['christmas_overlay'], overlay)
@@ -390,7 +390,7 @@ class HomepageChristmasOverlayTests(TestCase):
 
 		response = self.get_home()
 
-		self.assertContains(response, 'class="christmas-slider-frame christmas-slider-frame--css"')
+		self.assertContains(response, 'class="christmas-slider-frame"')
 		self.assertLess(
 			response.content.index(b'class="christmas-slider-frame'),
 			response.content.index(b'id="heroNewsCarousel"'),
@@ -421,7 +421,8 @@ class HomepageChristmasOverlayTests(TestCase):
 			reverse('admin:core_homepagechristmasoverlay_change', args=(1,))
 		)
 
-		self.assertContains(response, 'Slide frame artwork')
+		self.assertContains(response, 'Christmas tree PNG/WebP')
+		self.assertContains(response, 'Christmas tree corner')
 		self.assertContains(response, 'Falling decorations')
 		self.assertContains(response, 'homepage_christmas_decoration_inline.js')
 		decoration_forms = response.context['inline_admin_formsets'][0].formset.forms

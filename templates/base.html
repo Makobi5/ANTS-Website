@@ -108,37 +108,43 @@
 
     .christmas-theme .christmas-slider-frame {
         position: relative;
-        width: min(96%, 1560px);
-        margin: clamp(14px, 2.2vw, 30px) auto;
+        width: 100%;
+        margin: 0 auto;
         box-sizing: border-box;
-        border: 1px solid #d7b467;
-        border-radius: 14px;
-        box-shadow: 0 14px 36px rgba(0,0,0,.2);
+        overflow: hidden;
     }
 
-    .christmas-theme .christmas-slider-frame--image {
-        border-width: clamp(16px, 2.4vw, 36px);
-        border-color: #f7f1e4;
-        border-image-source: var(--christmas-frame-image);
-        border-image-slice: 8%;
-        border-image-width: 1;
-        border-image-repeat: stretch;
-        background: #f7f1e4;
-    }
-
-    .christmas-theme .christmas-slider-frame--css {
-        border-width: 12px;
-        background: #f7f1e4;
-    }
-
-    .christmas-theme .christmas-slider-frame::after {
+    .christmas-theme .christmas-tree-pop {
         position: absolute;
-        inset: 4px;
-        border: 1px solid rgba(255, 242, 207, .8);
-        border-radius: 10px;
-        content: "";
+        z-index: 9;
+        width: clamp(150px, 18vw, 220px);
+        height: auto;
+        filter: drop-shadow(0 8px 12px rgba(0,0,0,.25));
+        transform-origin: center bottom;
         pointer-events: none;
-        z-index: 6;
+        animation: christmasTreePop 10s cubic-bezier(.2,.75,.25,1) infinite;
+    }
+
+    .christmas-theme .christmas-tree-pop--top_left {
+        top: -12px;
+        left: -10px;
+    }
+    .christmas-theme .christmas-tree-pop--top_right {
+        top: -12px;
+        right: -10px;
+    }
+    .christmas-theme .christmas-tree-pop--bottom_left {
+        bottom: -28px;
+        left: -18px;
+    }
+    .christmas-theme .christmas-tree-pop--bottom_right {
+        right: -18px;
+        bottom: -28px;
+    }
+
+    @keyframes christmasTreePop {
+        0%, 8% { opacity: 0; transform: translateY(18px) scale(.35) rotate(-5deg); }
+        18%, 100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -149,15 +155,18 @@
         .christmas-decoration {
             display: none;
         }
+        .christmas-theme .christmas-tree-pop {
+            animation: none;
+        }
     }
 
     @media (max-width: 768px) {
         .christmas-theme .christmas-slider-frame {
-            width: calc(100% - 12px);
-            margin: 12px auto;
+            width: 100%;
+            margin: 0 auto;
         }
-        .christmas-theme .christmas-slider-frame--image {
-            border-width: 16px;
+        .christmas-theme .christmas-tree-pop {
+            width: clamp(112px, 30vw, 150px);
         }
         .christmas-theme .christmas-slider-frame--css {
             border-width: 8px;
