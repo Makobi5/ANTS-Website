@@ -25,6 +25,8 @@
         <!-- Main Content -->
         <div class="col-md-9 col-lg-10 py-5 px-md-5">
             <h3 class="fw-bold text-primary mb-4">Welcome, {{ user.first_name }}</h3>
+
+            {% include 'admissions/_english_proficiency_notice.html' %}
             
             <!-- Notification Box -->
             <div class="alert alert-info border-0 shadow-sm mb-4">
