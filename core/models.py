@@ -178,6 +178,73 @@ class SeasonalHeroElement(models.Model):
         return self.label or f'Decoration {self.order + 1}'
 
 
+class HomepageChristmasOverlay(models.Model):
+    is_active = models.BooleanField(default=True)
+    show_snow = models.BooleanField(default=True)
+    wreath_image = models.ImageField(
+        verbose_name='Slide frame artwork',
+        upload_to='seasonal_overlays/christmas/',
+        blank=True,
+        help_text="Transparent Christmas wreath PNG or WebP. This decorates the regular homepage slide frame, not the ANTS logo.",
+    )
+    starts_at = models.DateTimeField(null=True, blank=True, help_text="Times use East Africa Time.")
+    ends_at = models.DateTimeField(null=True, blank=True, help_text="Times use East Africa Time.")
+
+    class Meta:
+        verbose_name = 'Homepage Christmas Overlay'
+        verbose_name_plural = 'Homepage Christmas Overlay'
+
+    def clean(self):
+        super().clean()
+        if self.starts_at and self.ends_at and self.ends_at <= self.starts_at:
+            raise ValidationError({'ends_at': 'End time must be later than start time.'})
+
+    def __str__(self):
+        return 'Homepage Christmas Overlay'
+
+
+class HomepageChristmasDecoration(models.Model):
+    overlay = models.ForeignKey(
+        HomepageChristmasOverlay,
+        on_delete=models.CASCADE,
+        related_name='decorations',
+    )
+    label = models.CharField(max_length=80, blank=True, help_text="e.g. Gold bauble, star, or holly")
+    image = models.ImageField(
+        upload_to='seasonal_overlays/christmas/decorations/',
+        help_text="Upload one transparent PNG or WebP decoration.",
+    )
+    left_percent = models.PositiveSmallIntegerField(
+        default=15,
+        validators=[MinValueValidator(5), MaxValueValidator(95)],
+        help_text="Horizontal starting point. Keep the center open; example lanes: 12%, 28%, 72%, and 88%.",
+    )
+    size_vw = models.PositiveSmallIntegerField(
+        default=5,
+        validators=[MinValueValidator(2), MaxValueValidator(12)],
+        help_text="Responsive width in vw. Recommended: 4-6.",
+    )
+    fall_duration_seconds = models.PositiveSmallIntegerField(
+        default=12,
+        validators=[MinValueValidator(8), MaxValueValidator(60)],
+        help_text="Seconds per fall. Recommended: 10-18 for a lively pace.",
+    )
+    delay_seconds = models.PositiveSmallIntegerField(
+        default=0,
+        validators=[MaxValueValidator(60)],
+        help_text="Delay before the first fall. Stagger multiple items, e.g. 0, 4, and 8 seconds.",
+    )
+    order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ['order', 'pk']
+        verbose_name = 'Falling Christmas Decoration'
+        verbose_name_plural = 'Falling Christmas Decorations'
+
+    def __str__(self):
+        return self.label or f'Decoration {self.order + 1}'
+
+
 class Partner(models.Model):
     name = models.CharField(max_length=100)
     logo = models.ImageField(upload_to='partners/')

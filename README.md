@@ -60,12 +60,75 @@ python manage.py collectstatic --noinput
 
 ## Local development
 
-On Windows, activate the project virtual environment and enable debug mode before starting the development server:
+On Windows, create the project virtual environment, install the dependencies, and configure the required environment variables before starting the development server:
 
 ```powershell
-.\venv\Scripts\Activate.ps1
+py -3.14 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+$env:DJANGO_SECRET_KEY = "use-a-unique-local-development-secret"
 $env:DJANGO_DEBUG = "True"
 python manage.py runserver
 ```
 
+`DJANGO_SECRET_KEY` is required; Django will raise `KeyError: 'DJANGO_SECRET_KEY'` at startup if it is missing. Use a unique development value locally and a separately generated secret in production. `$env:DJANGO_DEBUG = "True"` enables development behavior; keep it unset or set to `"False"` in production.
+
 Open the HTTP address printed by Django (usually `http://127.0.0.1:8000/`). The development server does not serve HTTPS. Keep `DEBUG=False` in production and configure the production web server/proxy for HTTPS.
+
+### Refresh local data from the live site
+
+To use a downloaded SQLite database and media archive locally, stop the development server first. The commands below assume the downloaded files are `$HOME\Downloads\db.sqlite3` and `$HOME\Downloads\media.zip`; change those paths if needed. The database belongs in the project root, and uploaded files belong in the root `media\` directory.
+
+Run the following PowerShell snippets in the same terminal session so the `$stamp`, `$backup`, and `$extract` variables remain available.
+
+Back up the current local database and media outside the repository before replacing them:
+
+```powershell
+Set-Location 'D:\ANTS\Projects\ANTS-Website'
+$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+$backup = Join-Path $HOME "Documents\ANTS-Website-backup-$stamp"
+New-Item -ItemType Directory -Path $backup | Out-Null
+
+if (Test-Path .\db.sqlite3) {
+    Copy-Item .\db.sqlite3 (Join-Path $backup 'db.sqlite3')
+}
+```
+
+Replace the local database with the downloaded one:
+
+```powershell
+Copy-Item "$HOME\Downloads\db.sqlite3" .\db.sqlite3 -Force
+```
+
+Extract the media archive to a temporary directory, then replace the local `media\` contents. This supports archives containing either a top-level `media` folder or the media contents directly:
+
+```powershell
+$archive = "$HOME\Downloads\media.zip"
+$extract = Join-Path $env:TEMP "ants-media-$stamp"
+Expand-Archive -LiteralPath $archive -DestinationPath $extract
+
+$source = $extract
+if (Test-Path (Join-Path $extract 'media')) {
+    $source = Join-Path $extract 'media'
+}
+
+if (Test-Path .\media) {
+    Move-Item .\media (Join-Path $backup 'media')
+}
+New-Item .\media -ItemType Directory | Out-Null
+Get-ChildItem -LiteralPath $source -Force | Copy-Item -Destination .\media -Recurse -Force
+```
+
+The old media directory is moved into the backup folder rather than deleted, so files that were only present in the local copy can be recovered. Keep downloaded production data and backups private, and do not commit them.
+
+Activate the virtual environment, configure local environment variables, apply any migrations required by the current code, and start the site:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+$env:DJANGO_SECRET_KEY = "use-a-unique-local-development-secret"
+$env:DJANGO_DEBUG = "True"
+python manage.py migrate
+python manage.py runserver
+```
+
+Open `http://127.0.0.1:8000/`. Locally stored database content and media are available offline; pages or assets that still reference external services require an internet connection.

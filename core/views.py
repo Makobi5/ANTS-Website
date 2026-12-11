@@ -1,7 +1,7 @@
 from django.shortcuts import render, get_object_or_404,redirect
 # Make sure to import the new models
 from django.utils import timezone
-from .models import Policy, DailySchedule, AnimatedHeroCampaign, SeasonalHeroCampaign
+from .models import Policy, DailySchedule, AnimatedHeroCampaign, SeasonalHeroCampaign, HomepageChristmasOverlay
 from django.db.models import Case, When, Value, IntegerField, F
 from .models import Policy, DailySchedule, PageBanner, SliderImage
 from news.models import NewsArticle, Event # Import the News model
@@ -52,6 +52,12 @@ def home(request):
             Q(starts_at__isnull=True) | Q(starts_at__lte=now),
             Q(ends_at__isnull=True) | Q(ends_at__gte=now),
         ).order_by(F('starts_at').desc(nulls_last=True), '-created_at').first()
+    christmas_overlay = None
+    if not seasonal_hero and not animated_hero:
+        christmas_overlay = HomepageChristmasOverlay.objects.filter(is_active=True).filter(
+            Q(starts_at__isnull=True) | Q(starts_at__lte=now),
+            Q(ends_at__isnull=True) | Q(ends_at__gte=now),
+        ).first()
 
     # 1. Manual Slides
     manual_slides = list(SliderImage.objects.all().order_by('-created_at')[:3])
@@ -142,6 +148,7 @@ def home(request):
         'combined_slides': combined_slides,
         'seasonal_hero': seasonal_hero,
         'animated_hero': animated_hero,
+        'christmas_overlay': christmas_overlay,
         'principal': principal,
         'featured_news': featured_news,
         'other_news': other_news,

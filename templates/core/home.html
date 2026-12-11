@@ -2,6 +2,13 @@
 {% load static %}
 {% load news_widgets %}
 
+{% block body_class %}{% if christmas_overlay %}christmas-theme{% endif %}{% endblock %}
+{% block seasonal_effects %}
+{% if christmas_overlay %}
+    {% if christmas_overlay.show_snow %}<div class="christmas-snow" aria-hidden="true"></div>{% endif %}
+{% endif %}
+{% endblock %}
+
 {% block content %}
 
 <!-- ============================================ -->
@@ -42,6 +49,9 @@
     </div>
 </section>
 {% else %}
+{% if christmas_overlay %}
+<div class="christmas-slider-frame{% if christmas_overlay.wreath_image %} christmas-slider-frame--image{% else %} christmas-slider-frame--css{% endif %}"{% if christmas_overlay.wreath_image %} style="--christmas-frame-image: url('{{ christmas_overlay.wreath_image.url }}')"{% endif %}>
+{% endif %}
 <div id="heroNewsCarousel" class="carousel slide carousel-fade" data-bs-ride="carousel">
     
     <!-- Indicators -->
@@ -98,6 +108,19 @@
         <i class="fas fa-chevron-right"></i>
     </button>
 </div>
+{% if christmas_overlay %}
+<div class="christmas-decorations" aria-hidden="true">
+    {% for decoration in christmas_overlay.decorations.all %}
+    <img
+        class="christmas-decoration"
+        src="{{ decoration.image.url }}"
+        alt=""
+        style="left: {{ decoration.left_percent }}%; width: {{ decoration.size_vw }}vw; animation-duration: {{ decoration.fall_duration_seconds }}s; animation-delay: {{ decoration.delay_seconds }}s;"
+    >
+    {% endfor %}
+</div>
+{% endif %}
+{% if christmas_overlay %}</div>{% endif %}
 
 <!-- ============================================ -->
 <!-- STYLING FOR KAB-STYLE SLIDER                 -->

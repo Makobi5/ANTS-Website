@@ -1,5 +1,6 @@
 from django.contrib import admin
-from .models import Policy, DailySchedule, PageBanner, SliderImage, AnimatedHeroCampaign, SeasonalHeroCampaign, SeasonalHeroElement  # Import it here
+from django import forms
+from .models import Policy, DailySchedule, PageBanner, SliderImage, AnimatedHeroCampaign, SeasonalHeroCampaign, SeasonalHeroElement, HomepageChristmasOverlay, HomepageChristmasDecoration  # Import it here
 from django.utils.html import mark_safe
 from .models import  Partner, Testimonial # <--- Add imports
 from .models import ContactDepartment, ContactPerson
@@ -77,6 +78,81 @@ class SliderImageAdmin(admin.ModelAdmin):
     image_preview.short_description = 'Slide Preview'   
     
     
+class HomepageChristmasDecorationInlineForm(forms.ModelForm):
+    ROW_PRESETS = (
+        {'label': 'Gold bauble', 'left_percent': 12, 'size_vw': 4, 'fall_duration_seconds': 13, 'delay_seconds': 0, 'order': 0},
+        {'label': 'Gold star', 'left_percent': 28, 'size_vw': 5, 'fall_duration_seconds': 12, 'delay_seconds': 4, 'order': 1},
+        {'label': 'Holly sprig', 'left_percent': 72, 'size_vw': 6, 'fall_duration_seconds': 14, 'delay_seconds': 8, 'order': 2},
+        {'label': 'Gold bell', 'left_percent': 88, 'size_vw': 3, 'fall_duration_seconds': 16, 'delay_seconds': 12, 'order': 3},
+        {'label': 'Red ornament', 'left_percent': 18, 'size_vw': 5, 'fall_duration_seconds': 13, 'delay_seconds': 16, 'order': 4},
+        {'label': 'Silver star', 'left_percent': 60, 'size_vw': 4, 'fall_duration_seconds': 14, 'delay_seconds': 20, 'order': 5},
+        {'label': 'Pine sprig', 'left_percent': 36, 'size_vw': 7, 'fall_duration_seconds': 17, 'delay_seconds': 24, 'order': 6},
+        {'label': 'Small bell', 'left_percent': 80, 'size_vw': 3, 'fall_duration_seconds': 11, 'delay_seconds': 28, 'order': 7},
+    )
+
+    class Meta:
+        model = HomepageChristmasDecoration
+        fields = ('label', 'image', 'left_percent', 'size_vw', 'fall_duration_seconds', 'delay_seconds', 'order')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not self.is_bound and self.instance.pk is None:
+            form_index = self.prefix.rsplit('-', 1)[-1]
+            row_index = int(form_index) if form_index.isdigit() else 0
+            for field_name, value in self.preset_for_index(row_index).items():
+                self.fields[field_name].initial = value
+
+    @classmethod
+    def preset_for_index(cls, index):
+        if index < len(cls.ROW_PRESETS):
+            return cls.ROW_PRESETS[index]
+        cycle = index - len(cls.ROW_PRESETS)
+        return {
+            'label': f'Decoration {index + 1}',
+            'left_percent': 10 + (cycle * 17) % 81,
+            'size_vw': 3 + cycle % 7,
+            'fall_duration_seconds': 10 + cycle % 9,
+            'delay_seconds': (cycle * 4) % 61,
+            'order': index,
+        }
+
+
+class HomepageChristmasDecorationInline(admin.TabularInline):
+    model = HomepageChristmasDecoration
+    form = HomepageChristmasDecorationInlineForm
+    extra = 3
+    fields = ('label', 'image', 'left_percent', 'size_vw', 'fall_duration_seconds', 'delay_seconds', 'order')
+    verbose_name = 'Falling decoration'
+    verbose_name_plural = 'Falling decorations (distinct positions; 10-18 second falls; staggered delays)'
+
+    class Media:
+        js = ('js/homepage_christmas_decoration_inline.js',)
+
+
+@admin.register(HomepageChristmasOverlay)
+class HomepageChristmasOverlayAdmin(admin.ModelAdmin):
+    list_display = ('edit_overlay', 'is_active', 'show_snow', 'starts_at', 'ends_at')
+    list_display_links = ('edit_overlay',)
+    fieldsets = (
+        ('Independent Homepage Decoration', {
+            'fields': ('is_active', 'show_snow', 'wreath_image'),
+            'description': 'This decorates the regular homepage slider and is hidden while a seasonal or animated hero campaign is active. The transparent wreath image is used as a border around the slide, not around the ANTS logo.',
+        }),
+        ('Schedule', {
+            'fields': ('starts_at', 'ends_at'),
+            'description': 'Times use East Africa Time. The default schedule runs before the separate Christmas hero campaign.',
+        }),
+    )
+    inlines = [HomepageChristmasDecorationInline]
+
+    def has_add_permission(self, request):
+        return not HomepageChristmasOverlay.objects.exists() and super().has_add_permission(request)
+
+    @admin.display(description='Settings')
+    def edit_overlay(self, obj):
+        return 'Edit slide frame and falling items'
+
+
 @admin.register(AnimatedHeroCampaign)
 class AnimatedHeroCampaignAdmin(admin.ModelAdmin):
     list_display = ('title', 'is_active', 'starts_at', 'ends_at', 'created_at')

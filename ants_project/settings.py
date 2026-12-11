@@ -42,6 +42,8 @@ CSRF_TRUSTED_ORIGINS = [
     "https://chapel.ants.ac.ug",
     "https://events.ants.ac.ug",
     "https://gallery.ants.ac.ug",
+    "https://127.0.0.1:8001/",
+
 ]
 
 
