@@ -26,7 +26,7 @@ ANTS Communication Team"""
         (subject, message, settings.DEFAULT_FROM_EMAIL, [subscriber.email])
         for subscriber in subscribers
     ]
-    send_mass_mail(mail_messages, fail_silently=True)
+    send_mass_mail(mail_messages, fail_silently=False)
 
 
 @receiver(post_save, sender=NewsArticle)

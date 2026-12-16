@@ -129,6 +129,21 @@ class NewsletterSubscriptionTests(TestCase):
         self.assertIn('Title: Graduation Schedule Released', mail.outbox[0].body)
         self.assertIn('Summary: Graduation begins at 10:00 AM on Saturday.', mail.outbox[0].body)
 
+    @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    @patch('news.signals.send_mass_mail', side_effect=OSError('mail unavailable'))
+    def test_article_notification_email_failures_are_not_silenced(self, _send_email):
+        Subscriber.objects.create(email='student@example.com')
+        author = User.objects.create_user(username='editor')
+
+        with self.assertRaisesRegex(OSError, 'mail unavailable'):
+            NewsArticle.objects.create(
+                title='Graduation Schedule Released',
+                image='news_images/graduation.jpg',
+                summary='Graduation begins at 10:00 AM on Saturday.',
+                content='<p>Full article details.</p>',
+                author=author,
+            )
+
 
 @override_settings(SECURE_SSL_REDIRECT=False)
 class NewsArticleDisplayTests(TestCase):
