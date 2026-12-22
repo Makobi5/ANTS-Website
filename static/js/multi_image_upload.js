@@ -135,6 +135,20 @@
     var fileInput = document.getElementById("gallery-file-input");
     var browseBtn = document.getElementById("gallery-browse-btn");
     var previewStrip = document.getElementById("gallery-preview-strip");
+    var processing = false;
+    var stagedCount = 0;
+    var MAX_PHOTOS = 100;
+    var MAX_FILE_SIZE = 15 * 1024 * 1024;
+
+    var adminForm = inlineGroup.closest("form");
+    if (adminForm) {
+      adminForm.addEventListener("submit", function (e) {
+        if (processing) {
+          e.preventDefault();
+          alert("Please wait until all selected gallery photos have been added before saving.");
+        }
+      });
+    }
 
     /* ── Browse button ── */
     browseBtn.addEventListener("click", function (e) {
@@ -174,12 +188,30 @@
       var imageFiles = Array.from(files).filter(function (f) {
         return f.type.startsWith("image/");
       });
+      var savedCount = 0;
+      inlineGroup.querySelectorAll(".dynamic-gallery_images").forEach(function (row) {
+        var idInput = row.querySelector('input[type="hidden"][name$="-id"]');
+        if (idInput && idInput.value) savedCount++;
+      });
+      if (savedCount + stagedCount + imageFiles.length > MAX_PHOTOS) {
+        alert("A gallery can contain at most " + MAX_PHOTOS + " photos.");
+        return;
+      }
+      var oversized = imageFiles.filter(function (file) {
+        return file.size > MAX_FILE_SIZE;
+      });
+      if (oversized.length) {
+        alert("Each gallery photo must be 15 MB or smaller.");
+        return;
+      }
+      processing = true;
       processNext(imageFiles, 0);
     }
 
     /* Process one file at a time, waiting for new rows to render */
     function processNext(files, index) {
       if (index >= files.length) {
+        processing = false;
         updateCountBadge();
         return;
       }
@@ -187,21 +219,47 @@
       var freeRow = findFreeRow();
 
       if (freeRow) {
-        stageFile(freeRow, file);
-        addThumb(file);
-        processNext(files, index + 1);
+        if (stageFile(freeRow, file)) {
+          stagedCount++;
+          addThumb(file);
+          processNext(files, index + 1);
+        } else {
+          processing = false;
+          alert("This browser could not attach " + file.name + ". Please use a current Chrome, Edge, or Firefox.");
+        }
       } else {
         clickAddRow();
-        /* Wait for Django to render the new row */
-        setTimeout(function () {
-          var newRow = findFreeRow();
-          if (newRow) {
-            stageFile(newRow, file);
-            addThumb(file);
+        waitForFreeRow(function (newRow) {
+          if (!newRow) {
+            processing = false;
+            alert("The gallery could not create another photo row. Save the article and try a smaller batch.");
+            return;
           }
-          processNext(files, index + 1);
-        }, 150);
+          if (stageFile(newRow, file)) {
+            stagedCount++;
+            addThumb(file);
+            processNext(files, index + 1);
+          } else {
+            processing = false;
+            alert("This browser could not attach " + file.name + ". Please use a current Chrome, Edge, or Firefox.");
+          }
+        });
       }
+    }
+
+    function waitForFreeRow(callback) {
+      var attempts = 0;
+      var timer = setInterval(function () {
+        attempts++;
+        var row = findFreeRow();
+        if (row) {
+          clearInterval(timer);
+          callback(row);
+        } else if (attempts >= 40) {
+          clearInterval(timer);
+          callback(null);
+        }
+      }, 25);
     }
 
     function findFreeRow() {
@@ -220,15 +278,17 @@
 
     function stageFile(row, file) {
       var fileInp = row.querySelector('input[type="file"]');
-      if (!fileInp) return;
+      if (!fileInp || typeof DataTransfer === "undefined") return false;
       try {
         var dt = new DataTransfer();
         dt.items.add(file);
         fileInp.files = dt.files;
         fileInp._dzUsed = true;
         fileInp.dispatchEvent(new Event("change", { bubbles: true }));
+        return true;
       } catch (err) {
         console.error("Could not stage file:", err);
+        return false;
       }
     }
 

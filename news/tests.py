@@ -241,3 +241,54 @@ class NewsArticleEditorTests(TestCase):
             editor_config['external_plugin_resources'],
             [['captioninput', '/static/js/ckeditor_caption/', 'plugin.js']],
         )
+
+    def test_auto_slug_follows_title_changes(self):
+        article = NewsArticle.objects.create(
+            title='ANTS Christmas Cup',
+            slug='',
+            image='news_images/christmas-cup.jpg',
+            content='<p>Christmas cup.</p>',
+            author=User.objects.get(username='news-admin'),
+        )
+
+        self.assertEqual(article.slug, 'ants-christmas-cup')
+
+        article.title = 'ANTS Christmas Cup 2026'
+        article.save()
+
+        article.refresh_from_db()
+        self.assertEqual(article.slug, 'ants-christmas-cup-2026')
+
+    def test_custom_slug_is_not_replaced_when_title_changes(self):
+        article = NewsArticle.objects.create(
+            title='Community Gathering',
+            slug='custom-community-url',
+            image='news_images/community.jpg',
+            content='<p>Community gathering.</p>',
+            author=User.objects.get(username='news-admin'),
+        )
+
+        article.title = 'Community Gathering 2026'
+        article.save()
+
+        article.refresh_from_db()
+        self.assertEqual(article.slug, 'custom-community-url')
+
+    def test_duplicate_auto_slugs_receive_a_suffix(self):
+        author = User.objects.get(username='news-admin')
+        NewsArticle.objects.create(
+            title='Christmas Cup',
+            slug='',
+            image='news_images/christmas-cup-one.jpg',
+            content='<p>First.</p>',
+            author=author,
+        )
+        second = NewsArticle.objects.create(
+            title='Christmas Cup',
+            slug='',
+            image='news_images/christmas-cup-two.jpg',
+            content='<p>Second.</p>',
+            author=author,
+        )
+
+        self.assertEqual(second.slug, 'christmas-cup-2')

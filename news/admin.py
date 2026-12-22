@@ -1,6 +1,8 @@
 import csv
 from django.http import HttpResponse
 from django.contrib import admin
+from django.core.exceptions import ValidationError
+from django.forms.models import BaseInlineFormSet
 from .models import NewsArticle, Event, NewsImage, Category, NewsDocument, Subscriber
 
 
@@ -11,10 +13,52 @@ class CategoryAdmin(admin.ModelAdmin):
 
 
 # 2. Drag-and-drop multi-upload Inline for Gallery
+GALLERY_MAX_PHOTOS = 100
+GALLERY_MAX_FILE_SIZE = 15 * 1024 * 1024
+
+
+class NewsImageInlineFormSet(BaseInlineFormSet):
+    def clean(self):
+        super().clean()
+        if any(self.errors):
+            return
+
+        photos = [
+            form.cleaned_data
+            for form in self.forms
+            if hasattr(form, 'cleaned_data')
+            and form.cleaned_data
+            and not form.cleaned_data.get('DELETE')
+            and form.cleaned_data.get('image')
+        ]
+        if len(photos) > GALLERY_MAX_PHOTOS:
+            raise ValidationError(
+                f'A gallery can contain at most {GALLERY_MAX_PHOTOS} photos.'
+            )
+
+        oversized = [
+            form.cleaned_data['image'].name
+            for form in self.forms
+            if hasattr(form, 'cleaned_data')
+            and form.cleaned_data
+            and not form.cleaned_data.get('DELETE')
+            and form.cleaned_data.get('image')
+            and getattr(form.cleaned_data['image'], 'size', 0) > GALLERY_MAX_FILE_SIZE
+        ]
+        if oversized:
+            names = ', '.join(oversized[:3])
+            raise ValidationError(
+                f'Each gallery photo must be {GALLERY_MAX_FILE_SIZE // (1024 * 1024)} MB or smaller. '
+                f'Oversized: {names}'
+            )
+
+
 class NewsImageInline(admin.TabularInline):
     model = NewsImage
     extra = 5          # start with 5 empty slots visible
     min_num = 0
+    max_num = GALLERY_MAX_PHOTOS
+    formset = NewsImageInlineFormSet
     verbose_name = "Gallery Photo"
     verbose_name_plural = "Add Gallery Photos (drag & drop or select multiple)"
 

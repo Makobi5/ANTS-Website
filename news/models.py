@@ -28,10 +28,36 @@ class NewsArticle(models.Model):
     
     image = models.ImageField(upload_to='news_images/', verbose_name="Featured Image")
     slug = models.SlugField(max_length=255, unique=True, blank=True)
+
+    def _available_slug(self, title):
+        base = slugify(title)[:255] or 'article'
+        candidate = base
+        suffix_number = 2
+
+        while NewsArticle.objects.filter(slug=candidate).exclude(pk=self.pk).exists():
+            suffix = f'-{suffix_number}'
+            candidate = f'{base[:255 - len(suffix)]}{suffix}'
+            suffix_number += 1
+
+        return candidate
+
     def save(self, *args, **kwargs):
+        previous = None
+        if self.pk:
+            previous = NewsArticle.objects.filter(pk=self.pk).values('title', 'slug').first()
+
         if not self.slug:
-            # This turns "Hello World" into "hello-world"
-            self.slug = slugify(self.title)
+            self.slug = self._available_slug(self.title)
+        elif previous:
+            previous_auto_slug = slugify(previous['title'])
+            title_slug = slugify(self.title)
+            if (
+                previous['slug'] == previous_auto_slug
+                and self.slug in (previous['slug'], title_slug)
+                and title_slug
+            ):
+                self.slug = self._available_slug(self.title)
+
         super().save(*args, **kwargs)
     # 2. NEW: Thumbnail Image (For Cards, Lists, and Sidebar)
     thumbnail = models.ImageField(
